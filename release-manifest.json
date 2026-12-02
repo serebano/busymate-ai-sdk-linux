@@ -1,6 +1,6 @@
 {
   "sdk": "Busymate AI linux",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "identityWire": {
     "v2": 2,
     "v2Build": "2.0.0"
@@ -16,10 +16,20 @@
     "src/busymate/busymate-core.h": "a3e760823c8c78461182f14fd3b8764d3ac876f96af43c5b446cce5bccdd45a8",
     "src/busymate/busymate-bridge.h": "910bb4ed7c7061acd1773e393aac77062250d472725dfa024d9c2696ea97a60f",
     "src/busymate/busymate-microphone.h": "09916d80daf51eaeb96fcf6ee99d88275e19ff09cc1f67cfd98ce328b54a46d1",
-    "CONTRACT-v2.md": "c891b8bae48c87d5ae901de16df0594ba3879dd84ecd535e79120761d4220c1d"
+    "CONTRACT-v2.md": "c891b8bae48c87d5ae901de16df0594ba3879dd84ecd535e79120761d4220c1d",
+    "src/busymate-followups-core.c": "d201ca6f2829b7ee698da306383e9eed29e628120d2365fbdfd73797ca5f22dd",
+    "src/busymate-followups.c": "c1efbe85ecd9189b3f8f25ba978016e21afe908c78416200bf399116daf51bbe",
+    "src/busymate-launcher.c": "f98b3a3b3cd03ffd0437e2c747246465f49975fe90842e07587c44372160c60d",
+    "src/busymate/busymate-followups-types.h": "ebbd8c319aa4af3324bd62430f49df59ba1f8b04e1bd10190bb6bf90c7e217f1",
+    "src/busymate/busymate-followups.h": "bb7241d582064860355c6130354ff39ceef25f41c2a846b94bb7c5cb70159461",
+    "src/busymate/busymate-launcher.h": "7c1f1682dc39c8f031f86852c47857a87a2a43b47feebc09d2cc9f8704e48232",
+    "src/busymate-followups-core-private.h": "e569997bd582009dc8f7c6e7d42ef5ce42ff5da6a5e8b780fa11d397adbcae32"
   },
   "adapterAssets": [
     "src/busymate-microphone.c",
     "src/busymate/busymate-microphone.h"
-  ]
+  ],
+  "unreadWire": 1,
+  "unreadVersion": "1.0.0",
+  "openersVersion": "1.0.0"
 }

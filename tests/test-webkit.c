@@ -394,6 +394,110 @@ test_bridge_crash_restored (Fixture *f, gconstpointer data)
   g_assert_cmpstr (webkit_web_view_get_uri (f->view), ==, url);
 }
 
+/* ── follow-ups: the `busymate` channel, both directions ───────────────── */
+
+static const char FOLLOWUPS_PAGE[] =
+  "<!doctype html><html><head><title>start</title></head><body><script>\n"
+  "var h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.busymate;\n"
+  "window.addEventListener('message', function (e) {\n"
+  "  if (e.origin === location.origin && e.data && e.data.type === 'support.chat.v1.open') document.title = 'opened:{\"ok\":true}';\n"
+  "});\n"
+  "var out = { handler: typeof h };\n"
+  "if (h) {\n"
+  "  h.postMessage({ type: 'support.chat.v1.unread', n: 2, t: 'Still thinking about the blue one?', at: '2026-11-27T09:30:00.000Z' });\n"
+  "  h.postMessage({ type: 'support.chat.v1.identity', v: 'v1.eyJ0IjoiYWNtZSJ9.c2lnbmF0dXJlLXNpZ25hdHVyZQ' });\n"
+  "  h.postMessage({ type: 'support.chat.v1.unread', n: 'x' });\n"
+  "}\n"
+  "setTimeout(function () { document.title = 'seen:' + JSON.stringify(out); }, 400);\n"
+  "</script></body></html>";
+
+typedef struct {
+  gint   count;
+  char  *preview;
+  guint  changes;
+} UnreadSeen;
+
+static void
+on_unread_changed (BusymateFollowups *followups, BusymateUnread *unread, UnreadSeen *seen)
+{
+  seen->changes++;
+  seen->count = unread != NULL ? unread->count : 0;
+  g_free (seen->preview);
+  seen->preview = g_strdup (unread != NULL ? unread->preview : "");
+}
+
+static char *kept_token;
+
+static char *
+token_load (const char *assistant, gpointer data)
+{
+  return g_strdup (kept_token);
+}
+
+static void
+token_save (const char *assistant, const char *token, gpointer data)
+{
+  g_free (kept_token);
+  kept_token = g_strdup (token);
+}
+
+static void
+test_followups_channel (Fixture *f, gconstpointer data)
+{
+  g_autoptr(BusymateFollowups) followups = busymate_followups_new ("acme", "https://busymate.ai/chat/w/acme", NULL);
+  g_autoptr(JsonObject) out = NULL;
+  g_autoptr(JsonObject) opened = NULL;
+  g_autofree char *dir = g_dir_make_tmp ("busymate-fu-XXXXXX", NULL);
+  UnreadSeen seen = { 0, NULL, 0 };
+
+  busymate_followups_set_openers (followups, FALSE, FALSE);
+  busymate_followups_set_state_directory (followups, dir);
+  busymate_followups_set_token_store (followups, token_load, token_save, NULL, NULL);
+  g_signal_connect (followups, "unread-changed", G_CALLBACK (on_unread_changed), &seen);
+  g_assert_true (busymate_followups_attach (followups, f->view));
+
+  out = run_page (f, FOLLOWUPS_PAGE, "https://acme.busymate.ai/chat/w/acme", "seen:");
+  g_assert_cmpstr (json_object_get_string_member (out, "handler"), ==, "object");
+  g_assert_cmpint (seen.count, ==, 2);
+  g_assert_cmpstr (seen.preview, ==, "Still thinking about the blue one?");
+  g_assert_cmpuint (seen.changes, ==, 1);     /* the malformed message changed nothing */
+  g_assert_cmpstr (kept_token, ==, "v1.eyJ0IjoiYWNtZSJ9.c2lnbmF0dXJlLXNpZ25hdHVyZQ");
+  g_assert_cmpint (busymate_followups_get_badge_count (followups), ==, 2);
+
+  /* open_chat tells the page (it listens, so it hears it at once) */
+  busymate_followups_open_chat (followups);
+  opened = run_page (f, NULL, NULL, "opened:");
+  g_assert_true (json_object_get_boolean_member (opened, "ok"));
+  g_assert_cmpint (busymate_followups_get_badge_count (followups), ==, 2);   /* the badge stays until the chat reports it seen */
+
+  g_free (seen.preview);
+  g_clear_pointer (&kept_token, g_free);
+  busymate_followups_detach (followups);
+}
+
+static void
+test_followups_other_origin (Fixture *f, gconstpointer data)
+{
+  g_autoptr(BusymateFollowups) followups = busymate_followups_new ("acme", "https://busymate.ai/chat/w/acme", NULL);
+  g_autoptr(JsonObject) out = NULL;
+  g_autofree char *dir = g_dir_make_tmp ("busymate-fu-XXXXXX", NULL);
+  UnreadSeen seen = { 0, NULL, 0 };
+
+  busymate_followups_set_openers (followups, FALSE, FALSE);
+  busymate_followups_set_state_directory (followups, dir);
+  busymate_followups_set_token_store (followups, token_load, token_save, NULL, NULL);
+  g_signal_connect (followups, "unread-changed", G_CALLBACK (on_unread_changed), &seen);
+  g_assert_true (busymate_followups_attach (followups, f->view));
+
+  /* a page on any other origin never reaches the engine, and does not even see the handler */
+  out = run_page (f, FOLLOWUPS_PAGE, "https://evil.example/", "seen:");
+  g_assert_cmpstr (json_object_get_string_member (out, "handler"), ==, "undefined");
+  g_assert_cmpuint (seen.changes, ==, 0);
+  g_assert_null (kept_token);
+  g_free (seen.preview);
+  busymate_followups_detach (followups);
+}
+
 int
 main (int argc, char **argv)
 {
@@ -406,5 +510,7 @@ main (int argc, char **argv)
   g_test_add ("/webkit/microphone/denied", Fixture, NULL, fixture_setup, test_microphone_denied, fixture_teardown);
   g_test_add ("/webkit/bridge/crash-restored", Fixture, NULL, fixture_setup, test_bridge_crash_restored, fixture_teardown);
   g_test_add ("/webkit/microphone/other-origin", Fixture, NULL, fixture_setup, test_microphone_other_origin, fixture_teardown);
+  g_test_add ("/webkit/followups/channel", Fixture, NULL, fixture_setup, test_followups_channel, fixture_teardown);
+  g_test_add ("/webkit/followups/other-origin", Fixture, NULL, fixture_setup, test_followups_other_origin, fixture_teardown);
   return g_test_run ();
 }

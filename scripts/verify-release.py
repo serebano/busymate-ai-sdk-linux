@@ -6,7 +6,7 @@ for name,expected in m['files'].items():
     actual=hashlib.sha256((root/name).read_bytes()).hexdigest()
     assert actual==expected, f"Frozen source changed: {name}"
     print(f"verified {name} {actual}")
-assert m['version']=='1.0.4'
+assert m['version']=='1.1.0'
 
 # The distribution version is declared once more in meson.build; both must agree.
 meson=(root/'meson.build').read_text()
@@ -33,3 +33,12 @@ for a in adapters:
     sha=hashlib.sha256((root/a).read_bytes()).hexdigest()
     assert sha==m['files'][a], f'adapter asset hash differs: {a}'
     print(f"verified adapter asset {Path(a).name} {sha}")
+
+# Follow-ups and openers (1.1.0): the wire values the server and the chat page rely on.
+fu=(root/'src/busymate/busymate-followups-types.h').read_text()
+assert '#define BUSYMATE_FOLLOWUPS_HANDLER "busymate"' in fu
+assert '#define BUSYMATE_FOLLOWUPS_PLATFORM "linux"' in fu
+assert m['unreadWire']==1 and m['unreadVersion']=='1.0.0' and m['openersVersion']=='1.0.0'
+core_fu=(root/'src/busymate-followups-core.c').read_text()
+assert 'support.chat.v1.unread' in core_fu and 'support.chat.v1.identity' in core_fu and 'support.chat.v1.open' in core_fu
+print('verified follow-ups and openers wire values')

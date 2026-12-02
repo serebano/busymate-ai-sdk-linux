@@ -1,3 +1,4 @@
 option('introspection', type: 'feature', value: 'auto', description: 'Build GObject Introspection data (Busymate-1.0)')
 option('tests', type: 'boolean', value: true, description: 'Build the unit and WebKit integration tests')
 option('example', type: 'boolean', value: true, description: 'Build the GTK4 example app')
+option('libsecret', type: 'feature', value: 'auto', description: 'Keep the follow-ups visitor token in the Secret Service (libsecret); without it the token lives in memory for the run')
