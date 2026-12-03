@@ -55,7 +55,11 @@ jobs:
           assert Busymate.allowed_origins('acme', ['https://support.acme.com', 'https://*.x.com']) == ['https://acme.busymate.ai', 'https://support.acme.com']
           bridge = Busymate.Bridge.new('acme', None)
           assert bridge.get_allowed_origins() == ['https://acme.busymate.ai']
-          print('GI ok:', Busymate.BRIDGE_BUILD, Busymate.MICROPHONE_ADAPTER)
+          followups = Busymate.Followups.new('acme', None, None)
+          assert followups.get_assistant() == 'acme' and followups.get_badge_count() == 0
+          assert Busymate.Unread.new(120, 'Hi', 0).get_badge_text() == '99+'
+          assert followups.chat_uri('https://busymate.ai/chat/w/acme?channel=desktop_sdk').startswith('https://busymate.ai/chat/w/acme')
+          print('GI ok:', Busymate.BRIDGE_BUILD, Busymate.MICROPHONE_ADAPTER, Busymate.FOLLOWUPS_PLATFORM)
           PY
       - name: Smoke-run the example app under Xvfb (loads the live guest chat)
         run: dbus-run-session -- xvfb-run -a -s "-screen 0 1280x1024x24" timeout 150 _build/example-app/busymate-sdk-example --smoke-test
@@ -66,7 +70,7 @@ jobs:
           sed "s|^prefix=.*|prefix=$PWD/dist/root/usr|" dist/root/usr/lib/pkgconfig/busymate-ai-sdk-1.pc > dist/pc/busymate-ai-sdk-1.pc
           gcc tests/consumer/consumer.c -o dist/consumer $(PKG_CONFIG_PATH="$PWD/dist/pc" pkg-config --cflags --libs busymate-ai-sdk-1)
           LD_LIBRARY_PATH="$PWD/dist/root/usr/lib" dist/consumer
-          tar -C dist/root -czf "dist/busymate-ai-sdk-linux-1.0.4-ubuntu24.04-$(uname -m).tar.gz" usr
+          tar -C dist/root -czf "dist/busymate-ai-sdk-linux-1.1.0-ubuntu24.04-$(uname -m).tar.gz" usr
           meson dist -C _build --no-tests --formats xztar --allow-dirty
           cp _build/meson-dist/*.tar.xz* dist/
           cp release-manifest.json dist/
@@ -75,7 +79,7 @@ jobs:
           (cd dist && sha256sum busymate-ai-sdk-linux-*.tar.* busymate-microphone.c busymate-microphone.h release-manifest.json > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
-          name: busymate-ai-sdk-linux-1.0.4
+          name: busymate-ai-sdk-linux-1.1.0
           path: |
             dist/busymate-ai-sdk-linux-*.tar.*
             dist/busymate-microphone.c

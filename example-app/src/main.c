@@ -28,6 +28,9 @@ typedef struct {
   DemoValidated       *valid;
   BusymateBridge      *bridge;
   BusymateMicrophone  *microphone;
+  BusymateFollowups   *followups;
+  GtkWidget           *launcher;
+  GtkEntry            *screen_entry;
   SoupSession         *session;
 
   /* settings dialog */
@@ -310,6 +313,74 @@ uninstall_sdk (void)
       busymate_microphone_uninstall (demo.microphone);
       g_clear_object (&demo.microphone);
     }
+  if (demo.followups != NULL)
+    {
+      busymate_followups_detach (demo.followups);
+      g_clear_object (&demo.followups);
+    }
+  if (demo.launcher != NULL)
+    {
+      GtkWidget *parent = gtk_widget_get_parent (demo.launcher);
+
+      if (GTK_IS_OVERLAY (parent))
+        gtk_overlay_remove_overlay (GTK_OVERLAY (parent), demo.launcher);
+      demo.launcher = NULL;
+    }
+}
+
+static void
+on_unread_changed (BusymateFollowups *followups, BusymateUnread *unread, gpointer data)
+{
+  log_event ("Unread changed: %d", unread != NULL ? unread->count : 0);
+}
+
+static void
+on_opener_changed (BusymateFollowups *followups, BusymateOpener *opener, gpointer data)
+{
+  log_event ("Opener %s", opener != NULL ? "ready" : "cleared");
+}
+
+/* A click on an opener bubble or quick reply: reload the chat with the opener (and the reply) seeded in the thread. */
+static void
+on_open_chat_requested (BusymateFollowups *followups, gpointer data)
+{
+  g_autofree char *seeded = NULL;
+
+  if (demo.valid == NULL || demo.view == NULL)
+    return;
+  seeded = busymate_followups_seeded_chat_uri (followups, demo.valid->chat_url);
+  if (seeded != NULL)                      /* NULL without a click on an opener */
+    webkit_web_view_load_uri (demo.view, seeded);
+}
+
+/* Follow-ups (unread badge and bubble) and openers: one object per chat view, one launcher widget. */
+static void
+install_followups (void)
+{
+  const char *screen = demo.screen_entry != NULL ? gtk_editable_get_text (GTK_EDITABLE (demo.screen_entry)) : "Home";
+  GtkWidget *overlay = gtk_widget_get_parent (GTK_WIDGET (demo.view));
+
+  demo.followups = busymate_followups_new (demo.valid->assistant, demo.valid->chat_url,
+                                           (const char * const *) demo.valid->origins);
+  g_signal_connect (demo.followups, "unread-changed", G_CALLBACK (on_unread_changed), NULL);
+  g_signal_connect (demo.followups, "opener-changed", G_CALLBACK (on_opener_changed), NULL);
+  g_signal_connect (demo.followups, "open-chat-requested", G_CALLBACK (on_open_chat_requested), NULL);
+  busymate_followups_set_screen (demo.followups, screen);
+  busymate_followups_start (demo.followups);
+  busymate_followups_attach (demo.followups, demo.view);
+  busymate_followups_watch_window (demo.followups, demo.window);   /* refresh on focus; badge-only under 480 px */
+  demo.launcher = busymate_launcher_new (demo.followups, demo.valid->assistant);
+  gtk_widget_set_margin_end (demo.launcher, 16);
+  gtk_widget_set_margin_bottom (demo.launcher, 16);
+  if (GTK_IS_OVERLAY (overlay))
+    gtk_overlay_add_overlay (GTK_OVERLAY (overlay), demo.launcher);
+}
+
+static void
+on_screen_activate (GtkEntry *entry, gpointer data)
+{
+  if (demo.followups != NULL)
+    busymate_followups_set_screen (demo.followups, gtk_editable_get_text (GTK_EDITABLE (entry)));
 }
 
 static gboolean
@@ -354,6 +425,7 @@ apply_from (DemoConfig *config, GError **error)
   log_event ("Installed identity v2 (build %s); native microphone %s", BUSYMATE_BRIDGE_BUILD,
              demo.applied->microphone_enabled ? "enabled" : "disabled");
   set_status (demo.applied->signed_in ? "Identified mode — requires your authenticated backend" : "Guest chat");
+  install_followups ();
   webkit_web_view_load_uri (demo.view, demo.valid->chat_url);
   return TRUE;
 }
@@ -656,6 +728,12 @@ build_window (GtkApplication *app)
   gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (toggle), TRUE);
   g_signal_connect (toggle, "toggled", G_CALLBACK (on_events_toggled), NULL);
   gtk_header_bar_pack_end (GTK_HEADER_BAR (header), toggle);
+  demo.screen_entry = GTK_ENTRY (gtk_entry_new ());
+  gtk_editable_set_text (GTK_EDITABLE (demo.screen_entry), "Home");
+  gtk_entry_set_placeholder_text (demo.screen_entry, "Screen (openers)");
+  gtk_widget_set_tooltip_text (GTK_WIDGET (demo.screen_entry), "The screen of your app the person is on: openers are chosen per screen (Enter to apply)");
+  g_signal_connect (demo.screen_entry, "activate", G_CALLBACK (on_screen_activate), NULL);
+  gtk_header_bar_pack_end (GTK_HEADER_BAR (header), GTK_WIDGET (demo.screen_entry));
   gtk_window_set_titlebar (demo.window, header);
 
   demo.view = WEBKIT_WEB_VIEW (webkit_web_view_new ());
@@ -684,7 +762,14 @@ build_window (GtkApplication *app)
   gtk_revealer_set_reveal_child (demo.events_pane, TRUE);
 
   body = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 0);
-  gtk_box_append (GTK_BOX (body), GTK_WIDGET (demo.view));
+  {
+    /* The chat fills the window; the launcher floats over its bottom-right corner. */
+    GtkWidget *overlay = gtk_overlay_new ();
+
+    gtk_overlay_set_child (GTK_OVERLAY (overlay), GTK_WIDGET (demo.view));
+    gtk_widget_set_hexpand (overlay, TRUE);
+    gtk_box_append (GTK_BOX (body), overlay);
+  }
   gtk_box_append (GTK_BOX (body), GTK_WIDGET (demo.events_pane));
 
   demo.status = GTK_LABEL (gtk_label_new ("Ready — guest chat"));

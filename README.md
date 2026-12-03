@@ -1,10 +1,10 @@
 # Busymate AI SDK for Linux — 1.0.4
 
-Official independent Linux SDK for Busymate AI hosted chat: a C library on GTK4 and WebKitGTK 6.0 (`webkitgtk-6.0`), built with Meson, with GObject Introspection data (`Busymate-1.0`) for Python, JavaScript (GJS), Vala and Rust bindings. It provides `BusymateBridge` (identity wire v2, immutable build 2.0.0) and `BusymateMicrophone` (microphone wire 1, adapter 1.0.0). There is no v1 identity bridge on Linux.
+Official independent Linux SDK for Busymate AI hosted chat: a C library on GTK4 and WebKitGTK 6.0 (`webkitgtk-6.0`), built with Meson, with GObject Introspection data (`Busymate-1.0`) for Python, JavaScript (GJS), Vala and Rust bindings. It provides `BusymateBridge` (identity wire v2, immutable build 2.0.0), `BusymateMicrophone` (microphone wire 1, adapter 1.0.0) and, from 1.1.0, `BusymateFollowups` (unread badge and bubble, openers) with a built-in GTK4 launcher. There is no v1 identity bridge on Linux.
 
 ## Install
 
-Requirements: GTK ≥ 4.10, WebKitGTK 6.0 ≥ 2.42, GLib ≥ 2.76, json-glib ≥ 1.6, Meson ≥ 1.0 (the example also needs libsoup 3). Ubuntu 24.04: `sudo apt install meson ninja-build gcc pkg-config libgtk-4-dev libwebkitgtk-6.0-dev libjson-glib-dev libsoup-3.0-dev gobject-introspection libgirepository1.0-dev`. Fedora: `gtk4-devel webkitgtk6.0-devel json-glib-devel libsoup3-devel gobject-introspection-devel`.
+Requirements: GTK ≥ 4.10, WebKitGTK 6.0 ≥ 2.42, GLib ≥ 2.76, json-glib ≥ 1.6, Meson ≥ 1.0 (the example also needs libsoup 3, which the SDK now uses for the follow-ups requests; libsecret ≥ 0.20 is optional and keeps the visitor token in the Secret Service). Ubuntu 24.04: `sudo apt install meson ninja-build gcc pkg-config libgtk-4-dev libwebkitgtk-6.0-dev libjson-glib-dev libsoup-3.0-dev libsecret-1-dev gobject-introspection libgirepository1.0-dev`. Fedora: `gtk4-devel webkitgtk6.0-devel json-glib-devel libsoup3-devel libsecret-devel gobject-introspection-devel`.
 
 **As a Meson subproject (pinned).** Add `subprojects/busymate-ai-sdk-linux.wrap`:
 
@@ -42,9 +42,25 @@ webkit_web_view_load_uri (web_view, "https://acme.busymate.ai/?channel=desktop_s
 1. Read [identity and authentication](docs/identity.md).
 2. Configure the [complete SDK reference](docs/configuration.md).
 3. Follow [microphone and voice integration](docs/microphone.md), including PipeWire, Flatpak and Snap behaviour.
-4. Validate on your target desktops using the acceptance checklist.
+4. Add [unread follow-ups](docs/unread.md) and [openers](docs/openers.md) if you want the badge, the bubble and the assistant speaking first.
+5. Validate on your target desktops using the acceptance checklist.
 
 Install both before the first load, once per web view. The microphone permission step runs only when the user taps the chat's microphone or voice control; opening the chat never asks. The adapter grants WebKit capture for audio only, for an allowed origin, after that grant. Renderer (web process) crashes are handled by the bridge: it reloads the chat and sends `restored`.
+
+## Follow-ups and openers (1.1.0)
+
+The chat page and your app talk over one channel, the WebKit script message handler `busymate` (the same shape as the iOS and macOS SDKs). When the assistant follows up while the chat is closed, your app shows a launcher button with a count badge and a bubble with the first sentence; a click opens the chat at that message. Openers are the assistant speaking first on a screen of your app: bubbles, quick replies and a badge, chosen per screen in the Console. Openers are **on by default** (`busymate_followups_set_openers (f, FALSE, FALSE)` opts out); the workspace's Console Openers settings decide what shows.
+
+```c
+BusymateFollowups *followups = busymate_followups_new ("acme", NULL, NULL);
+busymate_followups_start (followups);                          /* app start: restores the badge */
+busymate_followups_attach (followups, web_view);               /* before the chat's first load */
+g_signal_connect (followups, "open-chat-requested", G_CALLBACK (present_chat), app);
+busymate_followups_set_screen (followups, "Plans");            /* when a screen appears (opener per screen) */
+gtk_overlay_add_overlay (GTK_OVERLAY (overlay), busymate_launcher_new (followups, "Acme"));   /* plain GTK4, theme-aware */
+```
+
+The visitor token is kept in the Secret Service (libsecret; memory only when built without it) and `POST /api/chat/unread` runs on start, when the window becomes active and after the chat closes, so the badge is right even when the chat was never loaded in this run. No new permission, push or background task. Guides: [unread follow-ups](docs/unread.md) and [openers](docs/openers.md). Your own UI works too: the `unread-changed` and `opener-changed` signals and the getters, also from Python, GJS, Vala and Rust through the introspection data.
 
 ## Run the example app
 
@@ -53,7 +69,7 @@ meson setup _build && meson compile -C _build
 _build/example-app/busymate-sdk-example
 ```
 
-The GTK4 example consumes the library from this repository. Its **Settings** dialog sets the chat URL, locale, exact origins, guest vs identified mode (the mint callback against your own HTTPS backend), the microphone adapter, close callbacks, `accountChanged()` and microphone revoke; the **Events** pane logs SDK callbacks without payloads. The default guest chat is `https://busymate.ai/chat/w/busyproxy?channel=desktop_sdk&locale=en`. See the [example guide](example-app/README.md).
+The GTK4 example consumes the library from this repository. The launcher floats over the chat, and the header bar has a screen field for openers. Its **Settings** dialog sets the chat URL, locale, exact origins, guest vs identified mode (the mint callback against your own HTTPS backend), the microphone adapter, close callbacks, `accountChanged()` and microphone revoke; the **Events** pane logs SDK callbacks without payloads. The default guest chat is `https://busymate.ai/chat/w/busyproxy?channel=desktop_sdk&locale=en`. See the [example guide](example-app/README.md).
 
 ## Download the adapter
 
@@ -79,7 +95,7 @@ The SDK installs the adapter itself; the standalone file is for audit and vendor
 
 `python3 scripts/verify-release.py`, then `meson setup _build -Dintrospection=enabled && meson compile -C _build && meson test -C _build`. The `webkit` test suite needs a display (use `xvfb-run`).
 
-CI (`sdk-check`, Ubuntu 24.04) builds the library, introspection data, tests and example; runs the unit tests (envelope parsing, origin checks, example settings and mint client with a loopback redirect test), WebKitGTK integration tests under Xvfb (a real web view talking to the bridge and microphone adapter through the isolated-world transport, origin refusals, and recovery after the web process is killed, over a local HTTPS server), a Python GI check, an Xvfb smoke run of the example against the live guest chat, and a consumer build against the installed SDK. It does not verify a real microphone, PipeWire capture, portal or Flatpak sandbox behaviour, or your backend identity flow: those need a physical Linux desktop.
+CI (`sdk-check`, Ubuntu 24.04) builds the library, introspection data, tests and example; runs the unit tests (envelope parsing, origin checks, the unread and opener checks, caps, requests and seeding, example settings and mint client with a loopback redirect test), WebKitGTK integration tests under Xvfb (a real web view talking to the bridge and microphone adapter through the isolated-world transport, origin refusals, the follow-ups channel in both directions, and recovery after the web process is killed, over a local HTTPS server), a Python GI check, an Xvfb smoke run of the example against the live guest chat, and a consumer build against the installed SDK. It does not verify a real microphone, PipeWire capture, portal or Flatpak sandbox behaviour, or your backend identity flow: those need a physical Linux desktop.
 
 Distribution 1.0.4 differs from identity wire 2/build 2.0.0 and microphone wire 1/adapter 1.0.0. The [release manifest](release-manifest.json) pins the source hashes; new bytes require a new SDK version. This repository owns Linux SDK releases; human integration guides on [busymate.ai](https://busymate.ai/docs/guides/linux-sdk?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-linux) are published by the hosted product. See the [changelog](CHANGELOG.md) and the [v2 wire contract](CONTRACT-v2.md).
 

@@ -1,5 +1,5 @@
 project('busymate-ai-sdk-linux', 'c',
-  version: '1.0.4',
+  version: '1.1.0',
   meson_version: '>= 1.0.0',
   default_options: ['c_std=gnu11', 'warning_level=2', 'werror=false'])
 
@@ -23,7 +23,8 @@ gio_dep = dependency('gio-2.0', version: '>= 2.76')
 json_dep = dependency('json-glib-1.0', version: '>= 1.6')
 gtk_dep = dependency('gtk4', version: '>= 4.10')
 webkit_dep = dependency('webkitgtk-6.0', version: '>= 2.42')
-soup_dep = dependency('libsoup-3.0', version: '>= 3.0', required: get_option('tests') or get_option('example'))
+soup_dep = dependency('libsoup-3.0', version: '>= 3.0')
+secret_dep = dependency('libsecret-1', version: '>= 0.20', required: get_option('libsecret'))
 
 subdir('src')
 if get_option('tests')
