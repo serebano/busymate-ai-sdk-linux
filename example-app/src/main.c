@@ -340,6 +340,19 @@ on_opener_changed (BusymateFollowups *followups, BusymateOpener *opener, gpointe
   log_event ("Opener %s", opener != NULL ? "ready" : "cleared");
 }
 
+/* A click on an opener bubble or quick reply: reload the chat with the opener (and the reply) seeded in the thread. */
+static void
+on_open_chat_requested (BusymateFollowups *followups, gpointer data)
+{
+  g_autofree char *seeded = NULL;
+
+  if (demo.valid == NULL || demo.view == NULL)
+    return;
+  seeded = busymate_followups_seeded_chat_uri (followups, demo.valid->chat_url);
+  if (seeded != NULL)                      /* NULL without a click on an opener */
+    webkit_web_view_load_uri (demo.view, seeded);
+}
+
 /* Follow-ups (unread badge and bubble) and openers: one object per chat view, one launcher widget. */
 static void
 install_followups (void)
@@ -351,9 +364,11 @@ install_followups (void)
                                            (const char * const *) demo.valid->origins);
   g_signal_connect (demo.followups, "unread-changed", G_CALLBACK (on_unread_changed), NULL);
   g_signal_connect (demo.followups, "opener-changed", G_CALLBACK (on_opener_changed), NULL);
+  g_signal_connect (demo.followups, "open-chat-requested", G_CALLBACK (on_open_chat_requested), NULL);
   busymate_followups_set_screen (demo.followups, screen);
   busymate_followups_start (demo.followups);
   busymate_followups_attach (demo.followups, demo.view);
+  busymate_followups_watch_window (demo.followups, demo.window);   /* refresh on focus; badge-only under 480 px */
   demo.launcher = busymate_launcher_new (demo.followups, demo.valid->assistant);
   gtk_widget_set_margin_end (demo.launcher, 16);
   gtk_widget_set_margin_bottom (demo.launcher, 16);

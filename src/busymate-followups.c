@@ -116,6 +116,7 @@ struct _BusymateFollowups {
   GtkWindow                *window;
   gulong                    active_id;
   gulong                    width_id;
+  guint                     width_tick;         /* frame tick: GTK 4 emits no signal on a user resize */
   gdouble                   window_width;       /* logical px; < 0 = not measured */
   gboolean                  page_listening;
   gboolean                  pending_open;
@@ -197,7 +198,6 @@ reset_openers (BusymateFollowups *self)
   g_clear_pointer (&self->held_control, busymate_opener_free);
   g_clear_pointer (&self->pending_seed.opener, busymate_opener_free);
   self->pending_seed.reply = -1;
-  self->window_width = -1;
   g_hash_table_remove_all (self->opener_cache);
   g_hash_table_remove_all (self->opener_cache_at);
   if (self->opener != NULL || self->opener_badge != 0)
@@ -774,6 +774,16 @@ on_window_width (GtkWindow *window, GParamSpec *pspec, gpointer data)
     busymate_followups_set_window_width (data, width);
 }
 
+static gboolean
+on_window_tick (GtkWidget *widget, GdkFrameClock *clock, gpointer data)
+{
+  gint width = gtk_widget_get_width (widget);
+
+  if (width > 0)
+    busymate_followups_set_window_width (data, width);
+  return G_SOURCE_CONTINUE;
+}
+
 static char *
 guard_script_source (BusymateFollowups *self)
 {
@@ -881,6 +891,9 @@ busymate_followups_watch_window (BusymateFollowups *self, GtkWindow *window)
     {
       g_clear_signal_handler (&self->active_id, self->window);
       g_clear_signal_handler (&self->width_id, self->window);
+      if (self->width_tick != 0)
+        gtk_widget_remove_tick_callback (GTK_WIDGET (self->window), self->width_tick);
+      self->width_tick = 0;
     }
   g_clear_weak_pointer (&self->window);
   if (window == NULL)
@@ -888,6 +901,7 @@ busymate_followups_watch_window (BusymateFollowups *self, GtkWindow *window)
   g_set_weak_pointer (&self->window, window);
   self->active_id = g_signal_connect (window, "notify::is-active", G_CALLBACK (on_window_active), self);
   self->width_id = g_signal_connect (window, "notify::default-width", G_CALLBACK (on_window_width), self);
+  self->width_tick = gtk_widget_add_tick_callback (GTK_WIDGET (window), on_window_tick, self, NULL);
   on_window_width (window, NULL, self);
 }
 
@@ -1488,6 +1502,7 @@ busymate_followups_init (BusymateFollowups *self)
   self->screen = g_strdup ("");
   self->openers_on = TRUE;      /* openers are on by default; set_openers (FALSE) opts out */
   self->pending_seed.reply = -1;
+  self->window_width = -1;      /* not measured yet: a window property, kept across resets (a new visitor token resets openers) */
   busymate_fu_state_init (&self->stored);
   busymate_unread_state_init (&self->state, NULL);
   self->opener_cache = g_hash_table_new_full (g_str_hash, g_str_equal, g_free, (GDestroyNotify) busymate_opener_free);

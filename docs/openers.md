@@ -12,6 +12,7 @@ When a person lands on a screen of your app, the assistant can already have said
 BusymateFollowups *followups = busymate_followups_new ("acme", NULL, NULL);   /* openers are on */
 busymate_followups_start (followups);
 busymate_followups_attach (followups, web_view);
+busymate_followups_watch_window (followups, main_window);                      /* needed for "badge only under 480 px" */
 busymate_followups_set_screen (followups, "Plans");                            /* when a screen appears */
 
 gtk_overlay_add_overlay (GTK_OVERLAY (overlay), busymate_launcher_new (followups, "Acme"));
