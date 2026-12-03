@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+Opener fix (serebano/busymate-ai-src#7676). On a first launch the chat sends the visitor token after the host set the first screen; accepting the new token cancelled that screen's opener request and nothing asked again, so the first screen never got its opener. A new visitor token now asks again for the current screen. No change to the identity bridge or the microphone adapter.
+
 ## 1.1.0
 
 Follow-ups (unread badge and bubble) and openers on Linux, the GTK4/WebKitGTK port of the iOS 1.0.6 + 1.1.0 engine (serebano/busymate-ai-src#7676; contract `followups-every-surface-contract.md`). New `src/busymate-followups-core.c` (WebKit-free: checks, requests, caps, state file), `src/busymate-followups.c`, `src/busymate-launcher.c` and the headers `busymate-followups-types.h`, `busymate-followups.h`, `busymate-launcher.h`. Identity bridge v2 (build 2.0.0), the microphone adapter and every file pinned in 1.0.4 are byte-identical.
