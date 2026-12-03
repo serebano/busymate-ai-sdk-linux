@@ -19,6 +19,9 @@
 #define BUBBLE_WIDTH_CHARS 40
 #define STAGGER_MS 320
 
+/* One elevation for everything that floats over the window (the follow-up bubble, the opener bubbles, the quick
+ * replies): a hairline edge in the theme's text colour (light in a dark theme), a tight contact shadow and a soft
+ * ambient one, so a bubble reads on a white, grey, photo or dark window. The website widget's values (13%). */
 static const char css[] =
   ".busymate-launcher-button { min-width: 56px; min-height: 56px; padding: 0; border-radius: 9999px;"
   "  background: @theme_selected_bg_color; color: @theme_selected_fg_color;"
@@ -27,13 +30,15 @@ static const char css[] =
   ".busymate-badge { background: @error_color; color: white; border-radius: 9999px; min-width: 20px; min-height: 20px;"
   "  padding: 0 5px; font-size: 11px; font-weight: bold; border: 2px solid @theme_bg_color; margin: -2px; }\n"
   ".busymate-bubble { background: @theme_base_color; color: @theme_fg_color; border-radius: 16px;"
-  "  border: 1px solid alpha(@theme_fg_color, 0.14); padding: 0; box-shadow: 0 6px 16px alpha(black, 0.22); }\n"
+  "  border: 1px solid alpha(@theme_fg_color, 0.13); padding: 0;"
+  "  box-shadow: 0 1px 2px alpha(black, 0.13), 0 6px 20px alpha(black, 0.13); }\n"
   ".busymate-bubble-body { padding: 10px 12px; border-radius: 16px; background: transparent; }\n"
   ".busymate-bubble-heading { font-size: 12px; font-weight: 600; opacity: 0.7; }\n"
   ".busymate-bubble-text { font-size: 13px; }\n"
   ".busymate-close { min-width: 24px; min-height: 24px; padding: 0; margin: 6px; border-radius: 9999px; }\n"
   ".busymate-reply { border-radius: 9999px; padding: 4px 14px; min-height: 32px; background: @theme_base_color;"
-  "  border: 1px solid alpha(@theme_selected_bg_color, 0.6); color: @theme_selected_bg_color; font-size: 13px; font-weight: 500; }\n";
+  "  border: 1px solid alpha(@theme_selected_bg_color, 0.6); color: @theme_selected_bg_color; font-size: 13px; font-weight: 500;"
+  "  box-shadow: 0 1px 2px alpha(black, 0.13), 0 6px 20px alpha(black, 0.13); }\n";
 
 static void
 ensure_css (void)

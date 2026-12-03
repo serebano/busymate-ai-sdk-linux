@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- **Bubbles read on any window background** (serebano/busymate-ai-src#7676). The follow-up bubble, the opener bubbles and the quick replies wear one elevation: a hairline edge in the theme's text colour, a tight contact shadow and a soft ambient one (`0 1px 2px`, `0 6px 20px` at 13% black, the website widget's values). The quick replies had no shadow. `src/busymate-launcher.c` stylesheet only; no layout change, no asset, no API or wire change.
+
 ## 1.1.1
 
 Opener fix (serebano/busymate-ai-src#7676). On a first launch the chat sends the visitor token after the host set the first screen; accepting the new token cancelled that screen's opener request and nothing asked again, so the first screen never got its opener. A new visitor token now asks again for the current screen. No change to the identity bridge or the microphone adapter.
