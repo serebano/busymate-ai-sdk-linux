@@ -19,7 +19,7 @@
     "CONTRACT-v2.md": "c891b8bae48c87d5ae901de16df0594ba3879dd84ecd535e79120761d4220c1d",
     "src/busymate-followups-core.c": "5e01249b31747eed1519bbffd1f687ebcb34565009dda459daf270bffc09ac71",
     "src/busymate-followups.c": "f3ea1fa8fe50c635de8d89a8194f2316a49a91dddaf2ce88d1b83b2ea81cdfdc",
-    "src/busymate-launcher.c": "bc9d4a79e78203ce196b01e77f7497f540cb80a4fc0eaadc9ac4090001cc7021",
+    "src/busymate-launcher.c": "08d951e8bd0c58b3c110e0616095e50b5a830b3e3ecb18a6271985bda3af6127",
     "src/busymate/busymate-followups-types.h": "bd9d971851d62ac798f2773af870a3cd859820a9ace4150ae8b491a2cc0ce1e0",
     "src/busymate/busymate-followups.h": "eeac4671067eb1e8150f1f48ef7fad7bc241035c8cfd39ccf93cbc743e91b768",
     "src/busymate/busymate-launcher.h": "7c1f1682dc39c8f031f86852c47857a87a2a43b47feebc09d2cc9f8704e48232",
