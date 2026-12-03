@@ -316,6 +316,10 @@ accept_identity (BusymateFollowups *self, const char *token)
   self->token = g_strdup (token);
   self->token_loaded = TRUE;
   token_store_save (self, token);
+  /* A first launch: the chat sends the token after the host set the first screen. The reset above dropped that
+   * screen's request, so ask again with the new token, or the first screen is left without its opener. */
+  if (self->started && self->openers_on && self->screen[0] != '\0')
+    load_opener (self);
 }
 
 /* ── network ────────────────────────────────────────────────────────────── */
