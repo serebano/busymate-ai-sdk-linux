@@ -19,6 +19,9 @@
 #define BUBBLE_WIDTH_CHARS 40
 #define STAGGER_MS 320
 
+/* One elevation for everything that floats over the window (the follow-up bubble, the opener bubbles, the quick
+ * replies): a hairline edge in the theme's text colour (light in a dark theme), a tight contact shadow and a soft
+ * ambient one, so a bubble reads on a white, grey, photo or dark window. The website widget's values (13%). */
 static const char css[] =
   ".busymate-launcher-button { min-width: 56px; min-height: 56px; padding: 0; border-radius: 9999px;"
   "  background: @theme_selected_bg_color; color: @theme_selected_fg_color;"
@@ -27,13 +30,16 @@ static const char css[] =
   ".busymate-badge { background: @error_color; color: white; border-radius: 9999px; min-width: 20px; min-height: 20px;"
   "  padding: 0 5px; font-size: 11px; font-weight: bold; border: 2px solid @theme_bg_color; margin: -2px; }\n"
   ".busymate-bubble { background: @theme_base_color; color: @theme_fg_color; border-radius: 16px;"
-  "  border: 1px solid alpha(@theme_fg_color, 0.14); padding: 0; box-shadow: 0 6px 16px alpha(black, 0.22); }\n"
+  "  border: 1px solid alpha(@theme_fg_color, 0.13); padding: 0;"
+  "  box-shadow: 0 1px 2px alpha(black, 0.13), 0 6px 20px alpha(black, 0.13); }\n"
   ".busymate-bubble-body { padding: 10px 12px; border-radius: 16px; background: transparent; }\n"
   ".busymate-bubble-heading { font-size: 12px; font-weight: 600; opacity: 0.7; }\n"
   ".busymate-bubble-text { font-size: 13px; }\n"
+  ".busymate-scroll-room { margin: -20px; }\n"
   ".busymate-close { min-width: 24px; min-height: 24px; padding: 0; margin: 6px; border-radius: 9999px; }\n"
   ".busymate-reply { border-radius: 9999px; padding: 4px 14px; min-height: 32px; background: @theme_base_color;"
-  "  border: 1px solid alpha(@theme_selected_bg_color, 0.6); color: @theme_selected_bg_color; font-size: 13px; font-weight: 500; }\n";
+  "  border: 1px solid alpha(@theme_selected_bg_color, 0.6); color: @theme_selected_bg_color; font-size: 13px; font-weight: 500;"
+  "  box-shadow: 0 1px 2px alpha(black, 0.13), 0 6px 20px alpha(black, 0.13); }\n";
 
 static void
 ensure_css (void)
@@ -106,6 +112,18 @@ close_button (BusymateFollowups *followups, GCallback handler)
   return button;
 }
 
+/* A GtkRevealer clips its child, which cuts the bubbles' soft shadow at the revealer's edge. Clip only while it
+ * slides; once fully shown let the shadow spill out. */
+static void
+on_child_revealed (GObject *object, GParamSpec *pspec, gpointer data)
+{
+  GtkRevealer *revealer = GTK_REVEALER (object);
+
+  gtk_widget_set_overflow (GTK_WIDGET (revealer),
+                           gtk_revealer_get_child_revealed (revealer) && gtk_revealer_get_reveal_child (revealer)
+                             ? GTK_OVERFLOW_VISIBLE : GTK_OVERFLOW_HIDDEN);
+}
+
 static GtkWidget *
 revealer_new (GtkWidget *child)
 {
@@ -116,6 +134,7 @@ revealer_new (GtkWidget *child)
                                     motion ? GTK_REVEALER_TRANSITION_TYPE_SLIDE_UP : GTK_REVEALER_TRANSITION_TYPE_NONE);
   gtk_revealer_set_transition_duration (GTK_REVEALER (revealer), motion ? 220 : 0);
   gtk_revealer_set_child (GTK_REVEALER (revealer), child);
+  g_signal_connect (revealer, "notify::child-revealed", G_CALLBACK (on_child_revealed), NULL);
   return revealer;
 }
 
@@ -328,6 +347,7 @@ step_revealer (GtkWidget *child, gboolean motion)
                                     motion ? GTK_REVEALER_TRANSITION_TYPE_SLIDE_UP : GTK_REVEALER_TRANSITION_TYPE_NONE);
   gtk_revealer_set_transition_duration (GTK_REVEALER (revealer), motion ? 200 : 0);
   gtk_revealer_set_child (GTK_REVEALER (revealer), child);
+  g_signal_connect (revealer, "notify::child-revealed", G_CALLBACK (on_child_revealed), NULL);
   gtk_widget_set_halign (revealer, GTK_ALIGN_END);
   return revealer;
 }
@@ -392,12 +412,10 @@ opener_rebuild (BusymateFollowups *followups, OpenerParts *parts)
     }
   if (opener->quick_replies != NULL && opener->quick_replies[0] != NULL)
     {
-      GtkWidget *flow = gtk_flow_box_new ();
+      /* One quick reply per line, right-aligned. (A GtkFlowBox measured two per line but was allocated one, so the
+       * revealer was too short and the later replies were cut off.) */
+      GtkWidget *flow = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
 
-      gtk_flow_box_set_selection_mode (GTK_FLOW_BOX (flow), GTK_SELECTION_NONE);
-      gtk_flow_box_set_max_children_per_line (GTK_FLOW_BOX (flow), 2);
-      gtk_flow_box_set_column_spacing (GTK_FLOW_BOX (flow), 8);
-      gtk_flow_box_set_row_spacing (GTK_FLOW_BOX (flow), 8);
       gtk_widget_set_halign (flow, GTK_ALIGN_END);
       for (guint i = 0; opener->quick_replies[i] != NULL; i++)
         {
@@ -406,7 +424,8 @@ opener_rebuild (BusymateFollowups *followups, OpenerParts *parts)
           gtk_widget_add_css_class (reply, "busymate-reply");
           g_object_set_data (G_OBJECT (reply), "busymate-reply", GINT_TO_POINTER ((gint) i));
           g_signal_connect_object (reply, "clicked", G_CALLBACK (on_reply_clicked), followups, 0);
-          gtk_flow_box_append (GTK_FLOW_BOX (flow), reply);
+          gtk_widget_set_halign (reply, GTK_ALIGN_END);
+          gtk_box_append (GTK_BOX (flow), reply);
         }
       {
         GtkWidget *step = step_revealer (flow, motion);
@@ -461,10 +480,16 @@ busymate_launcher_opener_bubbles_new (BusymateFollowups *followups, const char *
   parts->steps = g_ptr_array_new ();
   parts->stack = gtk_box_new (GTK_ORIENTATION_VERTICAL, 8);
   gtk_widget_set_halign (parts->stack, GTK_ALIGN_END);
+  /* The scroller clips too: leave 20 px around the bubbles for their shadow and take it back with a negative margin. */
+  gtk_widget_set_margin_top (parts->stack, 20);
+  gtk_widget_set_margin_bottom (parts->stack, 20);
+  gtk_widget_set_margin_start (parts->stack, 20);
+  gtk_widget_set_margin_end (parts->stack, 20);
   scroller = gtk_scrolled_window_new ();
+  gtk_widget_add_css_class (scroller, "busymate-scroll-room");
   gtk_scrolled_window_set_policy (GTK_SCROLLED_WINDOW (scroller), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
   gtk_scrolled_window_set_propagate_natural_height (GTK_SCROLLED_WINDOW (scroller), TRUE);
-  gtk_scrolled_window_set_max_content_height (GTK_SCROLLED_WINDOW (scroller), 480);
+  gtk_scrolled_window_set_max_content_height (GTK_SCROLLED_WINDOW (scroller), 520);
   gtk_scrolled_window_set_child (GTK_SCROLLED_WINDOW (scroller), parts->stack);
   parts->revealer = revealer_new (scroller);
   gtk_widget_set_halign (parts->revealer, GTK_ALIGN_END);
