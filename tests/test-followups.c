@@ -301,6 +301,20 @@ test_opener_optional_and_clamped (void)
 }
 
 static void
+test_small_window_badge_only (void)
+{
+  g_autoptr(BusymateOpener) badge_only = opener_from ("{\"id\":\"a\",\"render\":\"b\",\"messages\":[\"Hello\"],\"caps\":{\"small_screen_badge_only\":true}}");
+  g_autoptr(BusymateOpener) plain = opener_from ("{\"id\":\"a\",\"render\":\"b\",\"messages\":[\"Hello\"]}");
+
+  g_assert_true (busymate_opener_shows_bubbles (badge_only, -1));      /* not measured yet: show */
+  g_assert_false (busymate_opener_shows_bubbles (badge_only, 479));
+  g_assert_true (busymate_opener_shows_bubbles (badge_only, 480));
+  g_assert_true (busymate_opener_shows_bubbles (badge_only, 1200));    /* resized wider: the bubbles return */
+  g_assert_true (busymate_opener_shows_bubbles (plain, 300));          /* the flag is off */
+  g_assert_false (busymate_opener_shows_bubbles (NULL, 1200));
+}
+
+static void
 test_opener_malformed (void)
 {
   const char *bad[] = {
@@ -603,6 +617,7 @@ main (int argc, char **argv)
   g_test_add_func ("/followups/unread/state", test_unread_state);
   g_test_add_func ("/openers/parse", test_opener_parse);
   g_test_add_func ("/openers/optional", test_opener_optional_and_clamped);
+  g_test_add_func ("/openers/small-window", test_small_window_badge_only);
   g_test_add_func ("/openers/malformed", test_opener_malformed);
   g_test_add_func ("/openers/bounds", test_opener_bounds);
   g_test_add_func ("/openers/keys", test_screen_keys_and_locales);

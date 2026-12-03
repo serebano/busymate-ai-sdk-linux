@@ -69,6 +69,8 @@ void               busymate_followups_dismiss_teaser    (BusymateFollowups  *sel
 void               busymate_followups_reset             (BusymateFollowups  *self);
 void               busymate_followups_set_screen        (BusymateFollowups  *self,
                                                          const char         *key);
+void               busymate_followups_set_window_width  (BusymateFollowups  *self,
+                                                         gdouble             width);
 void               busymate_followups_tap_opener_reply  (BusymateFollowups  *self,
                                                          gint                index);
 void               busymate_followups_dismiss_opener    (BusymateFollowups  *self);

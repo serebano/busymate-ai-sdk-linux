@@ -160,6 +160,24 @@ busymate_opener_equal (const BusymateOpener *a, const BusymateOpener *b)
          a->is_test == b->is_test;
 }
 
+/**
+ * busymate_opener_shows_bubbles:
+ * @self: (nullable): an opener
+ * @window_width: the window's width in logical pixels, or a negative value when not measured yet
+ *
+ * With the Console's "small screens: badge only" on, a window narrower than 480 px (the web embed's breakpoint)
+ * shows the launcher badge only.
+ *
+ * Returns: %FALSE when the bubbles must stay hidden
+ */
+gboolean
+busymate_opener_shows_bubbles (const BusymateOpener *self, gdouble window_width)
+{
+  if (self == NULL)
+    return FALSE;
+  return !self->small_screen_badge_only || window_width < 0 || window_width >= 480;
+}
+
 G_DEFINE_BOXED_TYPE (BusymateOpener, busymate_opener, busymate_opener_copy, busymate_opener_free)
 
 /* ── small checks ───────────────────────────────────────────────────────── */

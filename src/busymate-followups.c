@@ -115,6 +115,8 @@ struct _BusymateFollowups {
   gulong                    load_id;
   GtkWindow                *window;
   gulong                    active_id;
+  gulong                    width_id;
+  gdouble                   window_width;       /* logical px; < 0 = not measured */
   gboolean                  page_listening;
   gboolean                  pending_open;
 };
@@ -150,10 +152,17 @@ publish_unread (BusymateFollowups *self)
   g_signal_emit (self, signals[SIGNAL_UNREAD_CHANGED], 0, self->state.unread);
 }
 
+/* The opener whose bubbles show now: none while the Console asks for badge-only and the window is under 480 px. */
+static BusymateOpener *
+visible_opener (BusymateFollowups *self)
+{
+  return busymate_opener_shows_bubbles (self->opener, self->window_width) ? self->opener : NULL;
+}
+
 static void
 publish_opener (BusymateFollowups *self)
 {
-  g_signal_emit (self, signals[SIGNAL_OPENER_CHANGED], 0, self->opener);
+  g_signal_emit (self, signals[SIGNAL_OPENER_CHANGED], 0, visible_opener (self));
 }
 
 static void
@@ -188,6 +197,7 @@ reset_openers (BusymateFollowups *self)
   g_clear_pointer (&self->held_control, busymate_opener_free);
   g_clear_pointer (&self->pending_seed.opener, busymate_opener_free);
   self->pending_seed.reply = -1;
+  self->window_width = -1;
   g_hash_table_remove_all (self->opener_cache);
   g_hash_table_remove_all (self->opener_cache_at);
   if (self->opener != NULL || self->opener_badge != 0)
@@ -752,6 +762,18 @@ on_window_active (GtkWindow *window, GParamSpec *pspec, gpointer data)
     busymate_followups_refresh_unread (self);
 }
 
+static void
+on_window_width (GtkWindow *window, GParamSpec *pspec, gpointer data)
+{
+  gint width = gtk_widget_get_width (GTK_WIDGET (window));
+  gint height = 0;
+
+  if (width <= 0)
+    gtk_window_get_default_size (window, &width, &height);
+  if (width > 0)
+    busymate_followups_set_window_width (data, width);
+}
+
 static char *
 guard_script_source (BusymateFollowups *self)
 {
@@ -847,7 +869,8 @@ busymate_followups_detach (BusymateFollowups *self)
  * @window: (nullable): your main window
  *
  * Asks the server again whenever the window becomes active (the desktop's "foreground"), so the badge is
- * right after the person comes back to your app.
+ * right after the person comes back to your app. It also follows the window's width: with the Console's
+ * "small screens: badge only" on, a window narrower than 480 px shows the badge without the bubbles.
  */
 void
 busymate_followups_watch_window (BusymateFollowups *self, GtkWindow *window)
@@ -855,12 +878,40 @@ busymate_followups_watch_window (BusymateFollowups *self, GtkWindow *window)
   g_return_if_fail (BUSYMATE_IS_FOLLOWUPS (self));
 
   if (self->window != NULL)
-    g_clear_signal_handler (&self->active_id, self->window);
+    {
+      g_clear_signal_handler (&self->active_id, self->window);
+      g_clear_signal_handler (&self->width_id, self->window);
+    }
   g_clear_weak_pointer (&self->window);
   if (window == NULL)
     return;
   g_set_weak_pointer (&self->window, window);
   self->active_id = g_signal_connect (window, "notify::is-active", G_CALLBACK (on_window_active), self);
+  self->width_id = g_signal_connect (window, "notify::default-width", G_CALLBACK (on_window_width), self);
+  on_window_width (window, NULL, self);
+}
+
+/**
+ * busymate_followups_set_window_width:
+ * @self: a #BusymateFollowups
+ * @width: the width in logical pixels of the window with your launcher
+ *
+ * With the Console's "small screens: badge only" on, a window narrower than 480 px shows the badge without
+ * the bubbles. busymate_followups_watch_window() calls this for you; call it yourself on every resize when
+ * you do not use that. Emits "opener-changed" when the bubbles appear or hide.
+ */
+void
+busymate_followups_set_window_width (BusymateFollowups *self, gdouble width)
+{
+  gboolean before;
+
+  g_return_if_fail (BUSYMATE_IS_FOLLOWUPS (self));
+  if (width < 0 || self->window_width == width)
+    return;
+  before = visible_opener (self) != NULL;
+  self->window_width = width;
+  if (before != (visible_opener (self) != NULL))
+    publish_opener (self);
 }
 
 /* ── public API ─────────────────────────────────────────────────────────── */
@@ -1266,7 +1317,7 @@ BusymateOpener *
 busymate_followups_get_opener (BusymateFollowups *self)
 {
   g_return_val_if_fail (BUSYMATE_IS_FOLLOWUPS (self), NULL);
-  return busymate_opener_copy (self->opener);
+  return busymate_opener_copy (visible_opener (self));
 }
 
 gint

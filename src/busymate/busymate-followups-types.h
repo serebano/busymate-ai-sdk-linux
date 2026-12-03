@@ -88,7 +88,7 @@ typedef enum {
  * @screen: the screen key it was chosen for
  * @limits: (nullable): caps the Console sent; they win over the SDK's
  * @followups_win: a waiting follow-up holds the opener back
- * @small_screen_badge_only: unused on the desktop
+ * @small_screen_badge_only: the Console asks for the badge only on small screens: a window narrower than 480 px hides the bubbles
  * @is_test: a Testing-status opener (events are test traffic)
  * @sound: play a short system sound when it shows
  */
@@ -113,6 +113,7 @@ GType           busymate_opener_get_type (void) G_GNUC_CONST;
 BusymateOpener *busymate_opener_copy     (const BusymateOpener *self);
 void            busymate_opener_free     (BusymateOpener *self);
 gboolean        busymate_opener_equal    (const BusymateOpener *a, const BusymateOpener *b);
+gboolean        busymate_opener_shows_bubbles (const BusymateOpener *self, gdouble window_width);
 
 G_DEFINE_AUTOPTR_CLEANUP_FUNC (BusymateOpener, busymate_opener_free)
 
