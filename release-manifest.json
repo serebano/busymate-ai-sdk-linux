@@ -17,7 +17,7 @@
     "src/busymate/busymate-bridge.h": "910bb4ed7c7061acd1773e393aac77062250d472725dfa024d9c2696ea97a60f",
     "src/busymate/busymate-microphone.h": "09916d80daf51eaeb96fcf6ee99d88275e19ff09cc1f67cfd98ce328b54a46d1",
     "CONTRACT-v2.md": "c891b8bae48c87d5ae901de16df0594ba3879dd84ecd535e79120761d4220c1d",
-    "src/busymate-followups-core.c": "d201ca6f2829b7ee698da306383e9eed29e628120d2365fbdfd73797ca5f22dd",
+    "src/busymate-followups-core.c": "81992c7646881e3e4b975997731bfb9a7e484749403b530b158e24c53ff68faa",
     "src/busymate-followups.c": "c1efbe85ecd9189b3f8f25ba978016e21afe908c78416200bf399116daf51bbe",
     "src/busymate-launcher.c": "f98b3a3b3cd03ffd0437e2c747246465f49975fe90842e07587c44372160c60d",
     "src/busymate/busymate-followups-types.h": "ebbd8c319aa4af3324bd62430f49df59ba1f8b04e1bd10190bb6bf90c7e217f1",
