@@ -980,7 +980,7 @@ busymate_fu_launch_uri (const char *base, const char *sdk_version, const char *h
 char *
 busymate_fu_seed_uri (const char *base, const BusymateOpener *opener, gint reply)
 {
-  const char *drop[] = { "opener", "reply", "opener_variant", "opener_page", "opener_test", NULL };
+  const char *drop[] = { "opener", "reply", "opener_variant", "opener_page", "opener_surface", "opener_test", NULL };
   g_autoptr(GPtrArray) add = g_ptr_array_new_with_free_func (g_free);
   g_autofree char *seed = g_strdup_printf ("%s.%s", opener->id, opener->render);
 
@@ -999,6 +999,8 @@ busymate_fu_seed_uri (const char *base, const BusymateOpener *opener, gint reply
 
       g_ptr_array_add (add, item ("opener_page", page));
     }
+  /* The SDK pins channel=desktop_sdk, so the frame needs the surface to seed (POST /api/openers/v1/seed?s=). */
+  g_ptr_array_add (add, item ("opener_surface", "linux"));
   if (opener->is_test)
     g_ptr_array_add (add, g_strdup ("opener_test=1"));
   return rewrite_query (base, drop, add);
@@ -1007,13 +1009,14 @@ busymate_fu_seed_uri (const char *base, const BusymateOpener *opener, gint reply
 char *
 busymate_fu_held_uri (const char *base, const BusymateOpener *control)
 {
-  const char *drop[] = { "opener_held", "opener_page", "opener_test", NULL };
+  const char *drop[] = { "opener_held", "opener_page", "opener_surface", "opener_test", NULL };
   g_autoptr(GPtrArray) add = g_ptr_array_new_with_free_func (g_free);
   g_autofree char *mark = g_strdup_printf ("%s.%s", control->id, control->variant_id != NULL ? control->variant_id : "");
   g_autofree char *page = busymate_fu_page_key (control->screen != NULL ? control->screen : "");
 
   g_ptr_array_add (add, item ("opener_held", mark));
   g_ptr_array_add (add, item ("opener_page", page));
+  g_ptr_array_add (add, item ("opener_surface", "linux"));
   if (control->is_test)
     g_ptr_array_add (add, g_strdup ("opener_test=1"));
   return rewrite_query (base, drop, add);

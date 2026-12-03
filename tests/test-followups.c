@@ -468,10 +468,10 @@ test_seeded_uri (void)
   g_autofree char *replaced = busymate_fu_seed_uri ("https://busymate.ai/chat/w/acme?opener=old.x&reply=0&x=1#top", o, -1);
 
   g_assert_cmpstr (plain, ==, "https://busymate.ai/chat/w/acme?channel=desktop_sdk&sdkVersion=1.1.0&opener=op_1.r9"
-                              "&opener_variant=v-a&opener_page=screen%3APlans");
+                              "&opener_variant=v-a&opener_page=screen%3APlans&opener_surface=linux");
   g_assert_nonnull (strstr (reply, "&opener=op_1.r9&reply=1&"));
   g_assert_null (strstr (bad_index, "reply="));
-  g_assert_cmpstr (replaced, ==, "https://busymate.ai/chat/w/acme?x=1&opener=op_1.r9&opener_variant=v-a&opener_page=screen%3APlans#top");
+  g_assert_cmpstr (replaced, ==, "https://busymate.ai/chat/w/acme?x=1&opener=op_1.r9&opener_variant=v-a&opener_page=screen%3APlans&opener_surface=linux#top");
   {
     g_autofree char *launch = busymate_fu_launch_uri ("https://busymate.ai/chat/w/acme?channel=desktop_sdk&sdkVersion=0.1", "1.1.0+b", "com.acme.app");
 
@@ -491,6 +491,7 @@ test_seeded_uri (void)
     held = busymate_fu_held_uri ("https://busymate.ai/chat/w/acme?x=1", control);
     g_assert_nonnull (strstr (held, "opener_held=6f0d2f0a-3c1b-4c9e-8f0a-1a2b3c4d5e6f.0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d"));
     g_assert_nonnull (strstr (held, "opener_test=1"));
+    g_assert_nonnull (strstr (held, "&opener_surface=linux"));
     g_assert_null (busymate_fu_holdout ("not-a-uuid.also-not", "screen:Plans", FALSE));
     g_assert_null (busymate_fu_holdout (NULL, "screen:Plans", FALSE));
   }
