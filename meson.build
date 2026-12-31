@@ -1,5 +1,6 @@
 project('busymate-ai-sdk-linux', 'c',
   version: '1.1.2',
+  license: 'MIT',
   meson_version: '>= 1.0.0',
   default_options: ['c_std=gnu11', 'warning_level=2', 'werror=false'])
 
@@ -16,6 +17,8 @@ add_project_arguments(cc.get_supported_arguments([
   '-Werror=int-conversion',
   '-Werror=return-type',
 ]), language: 'c')
+
+install_data('LICENSE', install_dir: get_option('datadir') / 'licenses' / 'busymate-ai-sdk-linux')
 
 glib_dep = dependency('glib-2.0', version: '>= 2.76')
 gobject_dep = dependency('gobject-2.0', version: '>= 2.76')
