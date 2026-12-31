@@ -1,4 +1,12 @@
-# Busymate AI SDK for Linux — 1.0.4
+# Busymate AI SDK for Linux — 1.1.2
+
+## What it is for
+
+This repository is for developers of **Linux desktop apps on GTK4**. With it, your app shows your Busymate AI assistant's chat inside its own window. People ask in your app; the assistant answers from what you gave it about your business, and your team can take over the conversation. If your users sign in to your app, the chat can know who they are.
+
+You need a Busymate AI workspace. [Try it with your website address](https://busymate.ai/try?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-linux), without signing up.
+
+## What is in it
 
 Official independent Linux SDK for Busymate AI hosted chat: a C library on GTK4 and WebKitGTK 6.0 (`webkitgtk-6.0`), built with Meson, with GObject Introspection data (`Busymate-1.0`) for Python, JavaScript (GJS), Vala and Rust bindings. It provides `BusymateBridge` (identity wire v2, immutable build 2.0.0), `BusymateMicrophone` (microphone wire 1, adapter 1.0.0) and, from 1.1.0, `BusymateFollowups` (unread badge and bubble, openers) with a built-in GTK4 launcher. There is no v1 identity bridge on Linux.
 
@@ -11,7 +19,7 @@ Requirements: GTK ≥ 4.10, WebKitGTK 6.0 ≥ 2.42, GLib ≥ 2.76, json-glib ≥
 ```ini
 [wrap-git]
 url = https://github.com/serebano/busymate-ai-sdk-linux.git
-revision = 1.0.4
+revision = 1.1.2
 depth = 1
 
 [provide]
@@ -20,7 +28,7 @@ busymate-ai-sdk-1 = busymate_dep
 
 then `dependency('busymate-ai-sdk-1', default_options: ['example=false', 'tests=false'])` in your `meson.build`.
 
-**System install.** `git clone --branch 1.0.4 --depth 1 https://github.com/serebano/busymate-ai-sdk-linux.git && cd busymate-ai-sdk-linux && meson setup _build -Dexample=false && meson compile -C _build && sudo meson install -C _build`. Consumers use `pkg-config busymate-ai-sdk-1` and `#include <busymate/busymate.h>`; the typelib is `Busymate-1.0`. The [1.0.4 release](https://github.com/serebano/busymate-ai-sdk-linux/releases/tag/1.0.4) also attaches the source tarball and an Ubuntu 24.04 x86_64 build of the library (`usr/` tree with headers, `.pc`, `.gir`, `.typelib`), with `SHA256SUMS`. No distribution package (deb/rpm/Flatpak module) is claimed.
+**System install.** `git clone --branch 1.1.2 --depth 1 https://github.com/serebano/busymate-ai-sdk-linux.git && cd busymate-ai-sdk-linux && meson setup _build -Dexample=false && meson compile -C _build && sudo meson install -C _build`. Consumers use `pkg-config busymate-ai-sdk-1` and `#include <busymate/busymate.h>`; the typelib is `Busymate-1.0`. The [1.1.2 release](https://github.com/serebano/busymate-ai-sdk-linux/releases/tag/1.1.2) also attaches the source tarball and an Ubuntu 24.04 x86_64 build of the library (`usr/` tree with headers, `.pc`, `.gir`, `.typelib`), with `SHA256SUMS`. No distribution package (deb/rpm/Flatpak module) is claimed.
 
 ## Integrate
 
@@ -78,14 +86,14 @@ The GTK4 example consumes the library from this repository. The launcher floats 
 `busymate-microphone.c`:
 
 - Latest release: https://github.com/serebano/busymate-ai-sdk-linux/releases/latest/download/busymate-microphone.c
-- Pinned, SDK 1.0.4: https://github.com/serebano/busymate-ai-sdk-linux/releases/download/1.0.4/busymate-microphone.c
+- Pinned, SDK 1.1.2: https://github.com/serebano/busymate-ai-sdk-linux/releases/download/1.1.2/busymate-microphone.c
 
 `busymate-microphone.h`:
 
 - Latest release: https://github.com/serebano/busymate-ai-sdk-linux/releases/latest/download/busymate-microphone.h
-- Pinned, SDK 1.0.4: https://github.com/serebano/busymate-ai-sdk-linux/releases/download/1.0.4/busymate-microphone.h
+- Pinned, SDK 1.1.2: https://github.com/serebano/busymate-ai-sdk-linux/releases/download/1.1.2/busymate-microphone.h
 
-- Checksums: https://github.com/serebano/busymate-ai-sdk-linux/releases/download/1.0.4/SHA256SUMS (`shasum -a 256 -c SHA256SUMS --ignore-missing`)
+- Checksums: https://github.com/serebano/busymate-ai-sdk-linux/releases/download/1.1.2/SHA256SUMS (`shasum -a 256 -c SHA256SUMS --ignore-missing`)
 
 This repository and its releases are the only source of the adapter. busymate.ai no longer publishes adapter copies; its legacy `https://busymate.ai/sdk/microphone/1.0.0/` files stay frozen for existing integrations.
 
@@ -97,6 +105,21 @@ The SDK installs the adapter itself; the standalone file is for audit and vendor
 
 CI (`sdk-check`, Ubuntu 24.04) builds the library, introspection data, tests and example; runs the unit tests (envelope parsing, origin checks, the unread and opener checks, caps, requests and seeding, example settings and mint client with a loopback redirect test), WebKitGTK integration tests under Xvfb (a real web view talking to the bridge and microphone adapter through the isolated-world transport, origin refusals, the follow-ups channel in both directions, and recovery after the web process is killed, over a local HTTPS server), a Python GI check, an Xvfb smoke run of the example against the live guest chat, and a consumer build against the installed SDK. It does not verify a real microphone, PipeWire capture, portal or Flatpak sandbox behaviour, or your backend identity flow: those need a physical Linux desktop.
 
-Distribution 1.0.4 differs from identity wire 2/build 2.0.0 and microphone wire 1/adapter 1.0.0. The [release manifest](release-manifest.json) pins the source hashes; new bytes require a new SDK version. This repository owns Linux SDK releases; human integration guides on [busymate.ai](https://busymate.ai/docs/guides/linux-sdk?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-linux) are published by the hosted product. See the [changelog](CHANGELOG.md) and the [v2 wire contract](CONTRACT-v2.md).
+Distribution 1.1.2 differs from identity wire 2/build 2.0.0 and microphone wire 1/adapter 1.0.0. The [release manifest](release-manifest.json) pins the source hashes; new bytes require a new SDK version. This repository owns Linux SDK releases; human integration guides on [busymate.ai](https://busymate.ai/docs/guides/linux-sdk?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-linux) are published by the hosted product. See the [changelog](CHANGELOG.md) and the [v2 wire contract](CONTRACT-v2.md).
 
 **Release process.** Every release attaches each `adapterAssets` file of the [release manifest](release-manifest.json) under its basename, plus `SHA256SUMS` covering every attached asset; `scripts/verify-release.py` checks the adapter hashes.
+
+## Part of Busymate AI
+
+[Busymate AI](https://busymate.ai?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-linux) gives a business its own AI assistant. It answers customers on the website, in messaging apps, by email and inside the business's own apps, and hands over to a person when one is needed. The product itself is closed source; these are its public repositories:
+
+- **Start here:** [busymate-ai](https://github.com/serebano/busymate-ai), with what the product is, issues and discussions
+- **SDKs:** [Web](https://github.com/serebano/busymate-ai-sdk-web) · [iOS](https://github.com/serebano/busymate-ai-sdk-ios) · [Android](https://github.com/serebano/busymate-ai-sdk-android) · [macOS](https://github.com/serebano/busymate-ai-sdk-macos) · [Windows](https://github.com/serebano/busymate-ai-sdk-windows) · **Linux** (this one) · [Electron](https://github.com/serebano/busymate-ai-sdk-electron) · [Tauri](https://github.com/serebano/busymate-ai-sdk-tauri) · [Verify](https://github.com/serebano/busymate-ai-sdk-verify)
+- **Plugins for AI apps:** [Claude](https://github.com/serebano/busymate-ai-plugin-anthropic) · [ChatGPT and Codex](https://github.com/serebano/busymate-ai-plugin-openai)
+- **Integrations and apps:** [Shopify app](https://github.com/serebano/busymate-ai-connector-shopify) · [Desktop app downloads](https://github.com/serebano/busymate-ai-desktop)
+
+[Documentation](https://busymate.ai/docs?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-linux) · [SDK overview](https://busymate.ai/docs/guides/sdks?utm_source=github&utm_medium=readme&utm_campaign=busymate-ai-sdk-linux) · [Report a problem](https://github.com/serebano/busymate-ai/issues/new/choose)
+
+## License
+
+[MIT](LICENSE)
